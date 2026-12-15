@@ -169,11 +169,20 @@ function assertManagerLimits(a: Actor, deptId: string, managerId: string | null,
   if (osaTier <= a.emp.osaTier) fail(403, "RANK_NOT_HIGHER", "Không đặt tầng OSA ngang hoặc cao hơn tầng của bạn.");
 }
 
+function nextEmpCode(): string {
+  let max = 0;
+  for (const e of db.employees) {
+    const m = /^NV(\d+)$/i.exec(e.empCode);
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return `NV${String(max + 1).padStart(3, "0")}`;
+}
+
 // API-09 — Thêm nhân sự + tài khoản PENDING (02D)
 route("POST", "/employees", "full", (c) => {
   const a = c.actor, b = c.body;
   if (!permissionsOf(a.role).includes("employee.create")) fail(403, "FORBIDDEN_SCOPE", "Bạn không có quyền thêm nhân sự.");
-  const deptId = need(b, "deptId"), empCode = need(b, "empCode").toUpperCase(), fullName = need(b, "fullName");
+  const deptId = need(b, "deptId"), empCode = nextEmpCode(), fullName = need(b, "fullName");
   const jobTitle = need(b, "jobTitle"), email = need(b, "email").toLowerCase();
   const osaTier = Number(b.osaTier ?? 3), managerId = b.managerId || null;
   const status: EmpStatus = b.status === "ACTIVE" ? "ACTIVE" : "ONBOARDING";
@@ -181,7 +190,6 @@ route("POST", "/employees", "full", (c) => {
   if (!deptById(deptId)) fail(400, "VALIDATION", "Phòng ban không tồn tại.");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail(400, "VALIDATION", "Email không hợp lệ.");
   assertManagerLimits(a, deptId, managerId, osaTier);
-  if (db.employees.some((e) => e.empCode === empCode)) fail(409, "DUPLICATE", "Mã nhân viên đã tồn tại.");
   if (db.users.some((u) => u.email === email)) fail(409, "DUPLICATE", "Email đã được dùng cho tài khoản khác.");
 
   const e: Employee = {
@@ -201,7 +209,7 @@ route("POST", "/employees", "full", (c) => {
   audit(c, "CREATE_EMPLOYEE", "employee", e.id, { empCode });
   c.status = 201;
   return {
-    employeeId: e.id, userId: u.id, accountStatus: "PENDING", tempPassword: temp,
+    employeeId: e.id, empCode: e.empCode, userId: u.id, accountStatus: "PENDING", tempPassword: temp,
     tempPasswordExpiresAt: temp ? isoVN(u.tempPasswordExpiresAt!) : null,
   };
 });

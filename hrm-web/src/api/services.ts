@@ -19,7 +19,7 @@ export const employeeApi = {
   search: (q: Q) => api.get<{ items: T.EmployeeLite[] }>("/employees/search", q),                                     // API-32
   osa: (q: Q) => api.get<T.OsaPyramid>("/employees/osa-pyramid", q),                                                   // API-07
   detail: (empId: string, date?: string) => api.get<T.EmployeeDetail>(`/employees/${id(empId)}`, { date }),           // API-08
-  create: (b: object) => api.post<T.TempPasswordResult & { employeeId: string }>("/employees", b),                     // API-09
+  create: (b: object) => api.post<T.TempPasswordResult & { employeeId: string; empCode?: string }>("/employees", b),  // API-09
   update: (empId: string, b: object) => api.patch<{ message: string; revokedSessions: number }>(`/employees/${id(empId)}`, b),                 // API-10
   resetPassword: (empId: string) => api.post<T.TempPasswordResult>(`/employees/${id(empId)}/reset-password`),         // API-11
 };
