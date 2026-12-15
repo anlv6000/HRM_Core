@@ -14,10 +14,14 @@ const STATUSES: EmpStatus[] = ["ONBOARDING", "ACTIVE", "ON_LEAVE", "INACTIVE"];
 /** Trạng thái nộp báo cáo theo ngày: SUBMITTED (xanh) / MISSING (đỏ) / ON_LEAVE, INACTIVE (xám, không tính). */
 export function reportStatusOf(e: Employee, date: string) {
   const r = db.reports.find((x) => x.employeeId === e.id && x.reportDate === date);
-  if (r) return { reportStatus: "SUBMITTED" as const, submittedAt: r.updatedAt, shortMsg: r.shortSummary, report: r };
+  const quickMsg = date === vnToday() && e.shortMsg && e.shortMsgUpdatedAt?.startsWith(date) ? e.shortMsg : null;
+  if (r) {
+    const shortMsg = quickMsg && e.shortMsgUpdatedAt! > r.updatedAt ? quickMsg : r.shortSummary;
+    return { reportStatus: "SUBMITTED" as const, submittedAt: r.updatedAt, shortMsg, report: r };
+  }
   if (e.status === "ON_LEAVE" || e.status === "INACTIVE")
     return { reportStatus: e.status, submittedAt: null, shortMsg: null, report: null };
-  return { reportStatus: "MISSING" as const, submittedAt: null, shortMsg: null, report: null };
+  return { reportStatus: "MISSING" as const, submittedAt: null, shortMsg: quickMsg, report: null };
 }
 const required = (e: Employee) => e.status === "ACTIVE" || e.status === "ONBOARDING";
 

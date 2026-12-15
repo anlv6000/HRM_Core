@@ -9,11 +9,12 @@ Hệ thống quản lý nhân sự, dự án, hiệu suất & báo cáo công vi
 ```text
 HRM_Core/
 ├─ docs/
+│  ├─ HRM_Core_API_Specification_v1.4.xlsx  Đặc tả API v1.4 (36 API, RBAC, Schema, Mã lỗi)
 │  └─ preview.jpg             Ảnh tổng quan 6 màn hình chính
 ├─ hrm-web/                   Frontend (React 18 + TypeScript + Vite). Không chứa code mock.
 │  ├─ agent_rule/             AGENTS.md (luật kiến trúc) · DESIGN.md (quy ước giao diện)
 │  ├─ public/
-│  │  └─ config.js            window.__HRM_CONFIG__ = { API_BASE, TURNSTILE_SITEKEY }
+│  │  └─ config.example.js    Mẫu cấu hình runtime (copy thành config.js khi triển khai — không commit)
 │  ├─ index.html  package.json  tsconfig.json  vite.config.ts  .env.example
 │  └─ src/
 │     ├─ main.tsx             Điểm vào ứng dụng
@@ -95,6 +96,6 @@ Tất cả tài khoản đang hoạt động dùng chung mật khẩu **`HrmDemo
 
 1. Xóa thư mục `hrm-mock/`.
 2. **Dev**: tạo `hrm-web/.env.local` với `VITE_PROXY_TARGET=http://<backend>:<port>`.
-3. **Production**: build `npm run build` trong `hrm-web/` và chỉnh `dist/config.js` (`API_BASE`, `TURNSTILE_SITEKEY`) trên server — không cần sửa `src/`.
+3. **Production**: build `npm run build` trong `hrm-web/`, copy `public/config.example.js` thành `dist/config.js` rồi điền `API_BASE` & `TURNSTILE_SITEKEY` trên server — không cần sửa `src/`.
 
 Đọc thêm [hrm-web/agent_rule/AGENTS.md](hrm-web/agent_rule/AGENTS.md) trước khi chỉnh sửa code.

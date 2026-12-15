@@ -2,5 +2,6 @@ node_modules/
 dist/
 *.tsbuildinfo
 .env.local
+hrm-web/public/config.js
 *.log
 .DS_Store

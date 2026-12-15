@@ -31,7 +31,10 @@ export function PerformancePage() {
   const projects = useAsync(() => data.projects.list({ status: "ALL" }), [data.ver.projects]);
   const sum = useAsync(() => data.tasks.summary({ month: f.month, deptId: f.deptId, projectId: f.projectId, sort: f.sort }), [f.month, f.deptId, f.projectId, f.sort, data.ver.performance]);
   const selected = who || sum.data?.rankings[0]?.employeeId || "";
-  const tasks = useAsync(() => (selected ? data.tasks.list({ assigneeId: selected, month: f.month, status: f.tab }) : Promise.resolve(null)), [selected, f.month, f.tab, data.ver.tasks]);
+  const tasks = useAsync(
+    () => (selected ? data.tasks.list({ assigneeId: selected, month: f.month, projectId: f.projectId || undefined, status: f.tab }) : Promise.resolve(null)),
+    [selected, f.month, f.projectId, f.tab, data.ver.tasks],
+  );
   const person = sum.data?.rankings.find((r) => r.employeeId === selected);
   const canAssignAny = can(me, "task.assign") || !!projects.data?.some((p) => p.isPm && p.status === "ACTIVE");
 

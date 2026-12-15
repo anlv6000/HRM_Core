@@ -19,7 +19,7 @@ export function ProjectsPage() {
   const [creating, setCreating] = useState(false);
   const depts = useAsync(() => data.departments(), [data.ver.departments]);
   const list = useAsync(() => data.projects.list({ status: f.status, sort: f.sort, deptId: f.deptId }), [f.status, f.sort, f.deptId, data.ver.projects]);
-  const all = useAsync(() => data.projects.list({ status: "ALL" }), [data.ver.projects]); // cho KPI
+  const all = useAsync(() => data.projects.list({ status: "ALL", deptId: f.deptId }), [f.deptId, data.ver.projects]); // cho KPI
   const n = (s: string) => all.data?.filter((p) => p.status === s || p.displayStatus === s).length ?? "—";
 
   return (

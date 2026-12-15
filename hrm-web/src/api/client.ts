@@ -17,7 +17,7 @@ export const hasAccessToken = () => !!accessToken;
 let onSessionExpired: () => void = () => {};
 export const setSessionExpiredHandler = (fn: () => void) => { onSessionExpired = fn; };
 
-const NO_REFRESH = ["/auth/login", "/auth/refresh", "/auth/logout", "/auth/activate-password"];
+const NO_REFRESH = ["/auth/login", "/auth/refresh", "/auth/logout", "/auth/activate-password", "/me/change-password"];
 let refreshing: Promise<boolean> | null = null;
 
 export function refreshAccessToken(): Promise<boolean> {
