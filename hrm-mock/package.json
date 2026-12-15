@@ -1,0 +1,17 @@
+{
+  "name": "hrm-mock",
+  "private": true,
+  "version": "1.4.0",
+  "type": "module",
+  "description": "Backend giả của HRM Core theo đặc tả API v1.4 — chỉ dùng khi chưa có backend thật",
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "dev": "tsx watch src/server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
