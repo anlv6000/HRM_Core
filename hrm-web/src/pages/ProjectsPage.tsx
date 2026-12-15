@@ -155,7 +155,7 @@ function ProjectDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                     </Field>
                     <Field label="Đổi PM" hint="Chọn trong thành viên dự án.">
                       <select className="input" value={newPm} onChange={(e) => setNewPm(e.target.value)}>
-                        <option value="">Giữ {p.pmName}</option>
+                        <option value="">{p.pmName}</option>
                         {d.data.members.filter((m) => m.employeeId !== p.pmId).map((m) => <option key={m.employeeId} value={m.employeeId}>{m.fullName}</option>)}
                       </select>
                     </Field>
@@ -193,23 +193,26 @@ function ProjectDrawer({ id, onClose }: { id: string; onClose: () => void }) {
             {canEditInfo && projTasks.data ? (
               projTasks.data.items.length === 0 ? <div className="muted small">Chưa có task.</div> : (
                 <div className="stack" style={{ gap: 8 }}>
-                  {projTasks.data.items.map((t) => (
-                    <div key={t.id} className="task-card">
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div className="ellipsis" title={t.title}><b>{t.title}</b></div>
-                        <div className="sub ellipsis">
-                          {t.assigneeName} · <span style={{ color: t.displayStatus === "OVERDUE" ? "var(--red)" : undefined }}>Hạn {fmtDate(t.dueDate)}</span>
+                  {projTasks.data.items.map((t) => {
+                    const left = !d.data!.members.some((m) => m.employeeId === t.assigneeId);
+                    return (
+                      <div key={t.id} className="task-card">
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div className="ellipsis" title={t.title}><b>{t.title}</b></div>
+                          <div className="sub ellipsis">
+                            {t.assigneeName}{left && <span style={{ color: "var(--red)", fontWeight: 600 }}> (Đã rời dự án)</span>} · <span style={{ color: t.displayStatus === "OVERDUE" ? "var(--red)" : undefined }}>Hạn {fmtDate(t.dueDate)}</span>
+                          </div>
                         </div>
+                        <TaskStatusMenu status={t.status} display={t.displayStatus} disabled={!t.canSetStatus || busy} onChange={(s) => setTaskStatus(t, s)} />
+                        {t.canEdit && (
+                          <div className="row" style={{ gap: 0 }}>
+                            <Button size="sm" variant="ghost" icon="edit" aria-label="Sửa task" onClick={() => setEditingTask(t)} />
+                            {t.status !== "DONE" && <Button size="sm" variant="ghost" icon="trash" aria-label="Xóa task" onClick={() => setRemovingTask(t)} />}
+                          </div>
+                        )}
                       </div>
-                      <TaskStatusMenu status={t.status} display={t.displayStatus} disabled={!t.canSetStatus || busy} onChange={(s) => setTaskStatus(t, s)} />
-                      {t.canEdit && (
-                        <div className="row" style={{ gap: 0 }}>
-                          <Button size="sm" variant="ghost" icon="edit" aria-label="Sửa task" onClick={() => setEditingTask(t)} />
-                          {t.status !== "DONE" && <Button size="sm" variant="ghost" icon="trash" aria-label="Xóa task" onClick={() => setRemovingTask(t)} />}
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )
             ) : d.data.tasks.length === 0 ? <div className="muted small">Chưa có task.</div> : (

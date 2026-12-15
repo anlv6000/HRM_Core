@@ -78,9 +78,12 @@ export function canAssign(a: Actor, p: Project, assigneeId: string): boolean {
   const e = empById(assigneeId);
   return a.role === "MANAGER" && !!e && under(pathOf(e), a.user.scopeDeptPath!);
 }
-/** Được sửa / xóa Task đã có (người tạo chỉ còn quyền khi vẫn giao việc được). */
+/** Được sửa / xóa Task đã có (không ràng buộc isMember vào người nhận cũ để còn giao lại sau API-33). */
 export function canEditTask(a: Actor, t: Task, p: Project): boolean {
-  return canAssign(a, p, t.assigneeId);
+  if (a.role === "DEV" || a.role === "HR_ADMIN" || isPm(a, p)) return true;
+  if (canAdminProject(a, p)) return true;
+  const e = empById(t.assigneeId);
+  return a.role === "MANAGER" && !!e && under(pathOf(e), a.user.scopeDeptPath!);
 }
 /** Được đổi trạng thái Task (API-20). */
 export function canSetTaskStatus(a: Actor, t: Task, p: Project): boolean {

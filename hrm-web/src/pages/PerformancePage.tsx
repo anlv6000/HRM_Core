@@ -161,7 +161,11 @@ export function TaskFormModal({ task, onClose, defaultAssignee, defaultProject }
 
   // Đổi dự án: giữ người nhận nếu vẫn là thành viên, không thì để trống (ưu tiên người đang xem).
   const pickProject = (pid: string) => setV((x) => ({ ...x, projectId: pid, assigneeId: "" }));
-  const assignee = v.assigneeId || (defaultAssignee && members.some((m) => m.employeeId === defaultAssignee) ? defaultAssignee : "");
+  const isCurrentMember = members.some((m) => m.employeeId === v.assigneeId);
+  const assignee = isCurrentMember
+    ? v.assigneeId
+    : (defaultAssignee && members.some((m) => m.employeeId === defaultAssignee) ? defaultAssignee : "");
+  const leftProject = !!task && !detail.loading && members.length > 0 && !members.some((m) => m.employeeId === task.assigneeId);
   const dateChanged = !task || v.dueDate !== task.dueDate; // sửa task quá hạn mà không đổi hạn thì không bắt hạn ≥ hôm nay
   const dateOk = !dateChanged || v.dueDate >= todayVN();
   const ok = v.projectId && assignee && v.title.trim() && dateOk;
@@ -187,7 +191,9 @@ export function TaskFormModal({ task, onClose, defaultAssignee, defaultProject }
             {(task ? projects.data ?? [] : assignable).map((p) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}
           </select>
         </Field>
-        <Field label="Người nhận" required hint={v.projectId && !members.length ? "Dự án chưa có thành viên." : "Chỉ thành viên dự án mới được giao."}>
+        <Field label="Người nhận" required
+          error={leftProject && !assignee ? "Người nhận cũ đã rời dự án — chọn thành viên mới để giao lại." : null}
+          hint={v.projectId && !members.length ? "Dự án chưa có thành viên." : "Chỉ thành viên dự án mới được giao."}>
           <select className="input" value={assignee} disabled={!v.projectId} onChange={(e) => setV({ ...v, assigneeId: e.target.value })}>
             <option value="">— Chọn —</option>
             {members.map((m) => <option key={m.employeeId} value={m.employeeId}>{m.fullName} · {m.jobTitle}{m.projectRole === "LEAD" ? " (PM)" : ""}</option>)}

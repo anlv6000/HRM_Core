@@ -120,10 +120,11 @@ route("PATCH", "/tasks/:id", "full", (c) => {
   const a = c.actor, b = c.body, t = getTask(c), p = proj(t.projectId);
   if (projectClosed(p)) fail(409, "PROJECT_CLOSED", "Dự án đã đóng.");
   if (!canEditTask(a, t, p)) fail(403, "FORBIDDEN_SCOPE", "Bạn không có quyền sửa Task này.");
-  if (b.assigneeId && b.assigneeId !== t.assigneeId) {
-    if (!db.members.some((m) => m.projectId === p.id && m.employeeId === b.assigneeId)) fail(409, "NOT_MEMBER", "Người nhận chưa là thành viên dự án.");
-    if (!canAssign(a, p, b.assigneeId)) fail(403, "FORBIDDEN_SCOPE", "Không giao được cho nhân sự này.");
-  }
+  const targetAssignee = b.assigneeId ?? t.assigneeId;
+  if (!db.members.some((m) => m.projectId === p.id && m.employeeId === targetAssignee))
+    fail(409, "NOT_MEMBER", "Người nhận chưa là thành viên dự án.");
+  if (!canAssign(a, p, targetAssignee))
+    fail(403, "FORBIDDEN_SCOPE", "Không giao được cho nhân sự này.");
   if (b.dueDate !== undefined && (!isDate(b.dueDate) || b.dueDate < vnToday())) fail(400, "VALIDATION", "Hạn hoàn thành phải từ hôm nay trở đi.");
   const before = { dueDate: t.dueDate, assigneeId: t.assigneeId };
   Object.assign(t, { title: b.title ?? t.title, description: b.description ?? t.description, priority: b.priority ?? t.priority,
