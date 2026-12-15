@@ -129,8 +129,12 @@ route("POST", "/projects/:id/members", "full", (c) => {
   if (projectClosed(p)) fail(409, "PROJECT_CLOSED", "Dự án đã đóng.");
   const e = empById(need(c.body, "employeeId"));
   if (!e || !canSeeEmployee(a, e) || e.status === "INACTIVE") fail(400, "VALIDATION", "Nhân sự không hợp lệ hoặc ngoài phạm vi.");
-  if (a.role !== "DEV" && a.role !== "HR_ADMIN" && !isPm(a, p) && !under(pathOf(e!), deptById(p.deptId)!.path))
-    fail(403, "FORBIDDEN_SCOPE", "Nhân sự không thuộc nhánh phòng ban của dự án.");
+  const allowed =
+    a.role === "DEV" ||
+    a.role === "HR_ADMIN" ||
+    (a.role === "MANAGER" && under(pathOf(e!), a.user.scopeDeptPath!)) ||
+    (isPm(a, p) && under(pathOf(e!), deptById(p.deptId)!.path));
+  if (!allowed) fail(403, "FORBIDDEN_SCOPE", "Nhân sự không thuộc phạm vi quản lý của bạn.");
   if (db.members.some((m) => m.projectId === p.id && m.employeeId === e!.id)) fail(409, "DUPLICATE", "Nhân sự đã có trong dự án.");
   db.members.push({ projectId: p.id, employeeId: e!.id, projectRole: c.body.projectRole === "LEAD" ? "MEMBER" : "MEMBER", joinedAt: isoVN() });
   c.status = 201;
