@@ -84,7 +84,7 @@ export function seed() {
   const kt = dept("cty.kt", "Phòng Kỹ thuật", cty);
 
   const emp = (code: string, fullName: string, jobTitle: string, d: Dept, manager: Employee | null,
-               status: EmpStatus = "ACTIVE", head = false): Employee => {
+    status: EmpStatus = "ACTIVE", head = false): Employee => {
     const e: Employee = {
       id: uuid(), empCode: code, fullName, jobTitle, phone: "09" + Math.floor(10000000 + r() * 89999999),
       deptId: d.id, osaTier: head ? 2 : 3, managerId: manager?.id ?? null, status,
@@ -142,7 +142,7 @@ export function seed() {
 
   // Tài khoản đăng nhập (mật khẩu chung DEMO_PASSWORD)
   const acc = (e: Employee, email: string, role: Role, scopeType: ScopeType, scopeDeptPath: string | null,
-               status: AccStatus = "ACTIVE") => {
+    status: AccStatus = "ACTIVE") => {
     db.users.push({
       id: uuid(), employeeId: e.id, email, password: status === "PENDING" ? null : DEMO_PASSWORD,
       tempPassword: status === "PENDING" ? DEMO_TEMP_PASSWORD : null,
@@ -162,7 +162,7 @@ export function seed() {
 
   // Dự án + thành viên
   const project = (code: string, name: string, d: Dept, pm: Employee, members: Employee[],
-                   status: Project["status"] = "ACTIVE", startOffset = -60, endOffset = 45) => {
+    status: Project["status"] = "ACTIVE", startOffset = -60, endOffset = 45) => {
     const p: Project = {
       id: uuid(), code, name, deptId: d.id, pmId: pm.id, startDate: addDays(today, startOffset),
       endDate: addDays(today, endOffset), status, description: "Mục tiêu và phạm vi của " + name.toLowerCase() + ".",
