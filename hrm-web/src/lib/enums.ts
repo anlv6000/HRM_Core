@@ -14,7 +14,7 @@ export const SCOPE: Record<ScopeType, string> = {
 };
 /** Phạm vi hợp lệ cho từng vai trò (khớp luật backend). */
 export const SCOPES_OF_ROLE: Record<Role, ScopeType[]> = {
-  DEV: ["ALL_SYSTEM"], HR_ADMIN: ["COMPANY"], MANAGER: ["SUBTREE", "DEPARTMENT"], EMPLOYEE: ["DEPARTMENT"],
+  DEV: ["ALL_SYSTEM"], HR_ADMIN: ["COMPANY"], MANAGER: ["SUBTREE"], EMPLOYEE: ["DEPARTMENT"],
 };
 export const EMP_STATUS: Record<EmpStatus, { label: string; tone: Tone }> = {
   ONBOARDING: { label: "Thử việc", tone: "blue" },

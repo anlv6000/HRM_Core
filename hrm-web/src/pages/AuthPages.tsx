@@ -116,7 +116,7 @@ export function ActivatePage() {
         await activate(st.activationToken!, temp, pw, confirm);
         nav("/employees", { replace: true });
       } catch (err) {
-        if (err instanceof ApiError && err.status === 401) { nav("/login", { replace: true }); return; }
+        if (err instanceof ApiError && err.status === 401 && err.errorCode === "UNAUTHENTICATED") { nav("/login", { replace: true }); return; }
         setError(errorText(err));
       }
     });

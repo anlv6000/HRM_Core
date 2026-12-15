@@ -1,14 +1,14 @@
 // 05A Danh sách dự án · 05B Chi tiết & thành viên (drawer) · 05C Tạo dự án
 import { useEffect, useState } from "react";
 import { Avatar, Button, ConfirmDialog, Drawer, Field, KpiCard, LoadState, Modal, ProgressBar, Segmented } from "@/components/ui";
-import { ProjectStatusBadge, TaskStatusBadge } from "@/components/widgets";
+import { ProjectStatusBadge, TaskStatusBadge, TaskStatusMenu } from "@/components/widgets";
 import { useAuth } from "@/contexts/AuthContext";
 import { useData } from "@/contexts/DataContext";
 import { errorText, useToast } from "@/contexts/ToastContext";
 import { fmtDate, todayVN } from "@/lib/format";
 import { useAction, useAsync, useUrlFilters } from "@/lib/hooks";
 import { can } from "@/lib/permissions";
-import type { Department, ProjectMember, ProjectStatus } from "@/types/api";
+import type { Department, ProjectMember, ProjectStatus, Task, TaskStatus } from "@/types/api";
 import { TaskFormModal } from "./PerformancePage";
 import { DeptOptions, EmployeePicker } from "./shared";
 
@@ -86,6 +86,8 @@ function ProjectDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const [removing, setRemoving] = useState<ProjectMember | null>(null);
   const [newPm, setNewPm] = useState("");
   const [assigning, setAssigning] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [removingTask, setRemovingTask] = useState<Task | null>(null);
   const { busy, run } = useAction();
 
   useEffect(() => {
@@ -95,6 +97,7 @@ function ProjectDrawer({ id, onClose }: { id: string; onClose: () => void }) {
   const canEditInfo = !!p && (p.canAdmin || p.isPm);
   const closed = !!p && p.status !== "ACTIVE";
   const dirty = !!p && !!form && (form.name !== p.name || form.description !== p.description || form.startDate !== p.startDate || form.endDate !== p.endDate || form.status !== p.status || !!newPm);
+  const projTasks = useAsync(() => (canEditInfo ? data.tasks.list({ projectId: id, status: "ALL" }) : Promise.resolve(null)), [id, canEditInfo, data.ver.tasks]);
 
   const save = () => run(async () => {
     if (!p || !form) return;
@@ -116,6 +119,12 @@ function ProjectDrawer({ id, onClose }: { id: string; onClose: () => void }) {
       setRemoving(null);
       toast.ok(r.openTasksToReassign ? `Đã gỡ. Còn ${r.openTasksToReassign} task chưa xong cần giao lại.` : "Đã gỡ thành viên.");
     } catch (e) { toast.err(e); }
+  });
+  const setTaskStatus = (t: Task, s: TaskStatus) => run(async () => {
+    try { await data.tasks.setStatus(t.id, s); toast.ok(s === "DONE" ? "Đã đánh dấu hoàn thành." : "Đã mở lại task."); } catch (e) { toast.err(e); }
+  });
+  const removeTask = () => run(async () => {
+    try { await data.tasks.remove(removingTask!.id); setRemovingTask(null); toast.ok("Đã xóa task."); } catch (e) { toast.err(e); }
   });
 
   return (
@@ -179,9 +188,31 @@ function ProjectDrawer({ id, onClose }: { id: string; onClose: () => void }) {
               ))}
             </div>
 
-            <div className="section-title row"><span>Task chính</span><span className="spacer" />
+            <div className="section-title row"><span>Task ({canEditInfo ? (projTasks.data?.items.length ?? d.data.tasks.length) : d.data.tasks.length})</span><span className="spacer" />
               {canEditInfo && !closed && <Button size="sm" icon="plus" onClick={() => setAssigning(true)}>Giao task</Button>}</div>
-            {d.data.tasks.length === 0 ? <div className="muted small">Chưa có task.</div> : (
+            {canEditInfo && projTasks.data ? (
+              projTasks.data.items.length === 0 ? <div className="muted small">Chưa có task.</div> : (
+                <div className="stack" style={{ gap: 8 }}>
+                  {projTasks.data.items.map((t) => (
+                    <div key={t.id} className="task-card">
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div className="ellipsis" title={t.title}><b>{t.title}</b></div>
+                        <div className="sub ellipsis">
+                          {t.assigneeName} · <span style={{ color: t.displayStatus === "OVERDUE" ? "var(--red)" : undefined }}>Hạn {fmtDate(t.dueDate)}</span>
+                        </div>
+                      </div>
+                      <TaskStatusMenu status={t.status} display={t.displayStatus} disabled={!t.canSetStatus || busy} onChange={(s) => setTaskStatus(t, s)} />
+                      {t.canEdit && (
+                        <div className="row" style={{ gap: 0 }}>
+                          <Button size="sm" variant="ghost" icon="edit" aria-label="Sửa task" onClick={() => setEditingTask(t)} />
+                          {t.status !== "DONE" && <Button size="sm" variant="ghost" icon="trash" aria-label="Xóa task" onClick={() => setRemovingTask(t)} />}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )
+            ) : d.data.tasks.length === 0 ? <div className="muted small">Chưa có task.</div> : (
               <table className="table">
                 <tbody>
                   {d.data.tasks.map((t) => (
@@ -197,6 +228,9 @@ function ProjectDrawer({ id, onClose }: { id: string; onClose: () => void }) {
       {removing && <ConfirmDialog title="Gỡ thành viên" danger busy={busy} confirmText="Gỡ" onClose={() => setRemoving(null)} onConfirm={removeMember}
         message={<>Gỡ <b>{removing.fullName}</b> khỏi dự án? Task chưa xong của họ vẫn giữ nguyên và cần được giao lại.</>} />}
       {assigning && <TaskFormModal defaultProject={id} onClose={() => setAssigning(false)} />}
+      {editingTask && <TaskFormModal task={editingTask} onClose={() => setEditingTask(null)} />}
+      {removingTask && <ConfirmDialog title="Xóa task" danger busy={busy} confirmText="Xóa" onClose={() => setRemovingTask(null)} onConfirm={removeTask}
+        message={<>Xóa task <b>{removingTask.title}</b>? Chỉ dùng khi giao nhầm. Task đã hoàn thành không xóa được.</>} />}
     </Drawer>
   );
 }
