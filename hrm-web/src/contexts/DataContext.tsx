@@ -71,6 +71,7 @@ function useDataValue() {
       osa: (q: Q) => cached("osa", q, () => employeeApi.osa(q)),
       detail: (id: string, date?: string) => cached("employee", [id, date], () => employeeApi.detail(id, date)),
       search: (q: Q) => employeeApi.search(q).then((r) => r.items), // tìm kiếm: không cache
+      nextCode: () => employeeApi.nextCode().then((r) => r.empCode),
       create: (b: object) => ghi("suaNhanSu", () => employeeApi.create(b)),
       update: (id: string, b: object) => ghi("suaNhanSu", () => employeeApi.update(id, b)),
       resetPassword: (id: string) => ghi("suaNhanSu", () => employeeApi.resetPassword(id)),

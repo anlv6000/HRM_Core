@@ -129,6 +129,12 @@ route("GET", "/employees/search", "full", (c) => {
   };
 });
 
+// Xem trước mã nhân viên tự tăng tiếp theo cho modal 02D
+route("GET", "/employees/next-code", "full", (c) => {
+  if (!permissionsOf(c.actor.role).includes("employee.create")) fail(403, "FORBIDDEN_SCOPE", "Bạn không có quyền thêm nhân sự.");
+  return { empCode: nextEmpCode() };
+});
+
 // API-08 — Drawer chi tiết nhân sự (02B), kèm báo cáo của ngày đang lọc
 route("GET", "/employees/:id", "full", (c) => {
   const a = c.actor;

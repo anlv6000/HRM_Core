@@ -222,6 +222,7 @@ function CreateEmployeeModal({ depts, defaultDept, onClose, onTempPassword }: { 
   const [manager, setManager] = useState<{ id: string; fullName: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { busy, run } = useAction();
+  const nextCode = useAsync(() => data.employees.nextCode(), [data.ver.osa]);
   const ok = v.deptId && v.fullName.trim() && v.jobTitle.trim() && /^\S+@\S+\.\S+$/.test(v.email);
 
   const submit = () => run(async () => {
@@ -243,7 +244,9 @@ function CreateEmployeeModal({ depts, defaultDept, onClose, onTempPassword }: { 
         <div className="grid2">
           <Field label="Phòng ban trực thuộc" required><select className="input" value={v.deptId} onChange={(e) => setV({ ...v, deptId: e.target.value })}><option value="">— Chọn —</option><DeptOptions depts={depts} /></select></Field>
           <Field label="Quản lý trực tiếp"><EmployeePicker value={manager} onChange={setManager} /></Field>
-          <Field label="Mã nhân viên" hint="Hệ thống tự sinh tăng dần khi lưu."><input className="input" value="Tự động sinh (NVxxx)" disabled readOnly /></Field>
+          <Field label="Mã nhân viên" hint="Hệ thống tự sinh tăng dần khi lưu.">
+            <input className="input mono" value={nextCode.data ?? (nextCode.loading ? "Đang tạo mã…" : "—")} disabled readOnly />
+          </Field>
           <Field label="Họ và tên đầy đủ" required><input className="input" value={v.fullName} onChange={(e) => setV({ ...v, fullName: e.target.value })} /></Field>
           <Field label="Chức vụ" required><input className="input" value={v.jobTitle} onChange={(e) => setV({ ...v, jobTitle: e.target.value })} /></Field>
           <Field label="Trạng thái làm việc ban đầu"><select className="input" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value })}><option value="ONBOARDING">Onboarding</option><option value="ACTIVE">Active</option></select></Field>
