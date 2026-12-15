@@ -27,6 +27,7 @@ export const employeeApi = {
 
 export const projectApi = {
   list: (q: Q) => api.get<{ items: T.Project[] }>("/projects", q),                                                   // API-12
+  nextCode: () => api.get<{ code: string }>("/projects/next-code"),                                                  // Xem trước mã DA cho 05C
   create: (b: object) => api.post<{ project: { id: string; code: string } }>("/projects", b),                         // API-13
   detail: (pid: string) => api.get<T.ProjectDetail>(`/projects/${id(pid)}`),                                          // API-14
   update: (pid: string, b: object) => api.patch<{ message: string }>(`/projects/${id(pid)}`, b),                     // API-15

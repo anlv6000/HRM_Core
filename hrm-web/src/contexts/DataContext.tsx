@@ -80,6 +80,7 @@ function useDataValue() {
     projects: {
       list: (q: Q) => cached("projects", q, () => projectApi.list(q).then((r) => r.items)),
       detail: (id: string) => cached("projects", ["detail", id], () => projectApi.detail(id)),
+      nextCode: () => projectApi.nextCode().then((r) => r.code),
       create: (b: object) => ghi("suaDuAn", () => projectApi.create(b)),
       update: (id: string, b: object) => ghi("suaDuAn", () => projectApi.update(id, b)),
       addMember: (id: string, empId: string) => ghi("suaDuAn", () => projectApi.addMember(id, empId)),

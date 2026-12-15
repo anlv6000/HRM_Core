@@ -45,6 +45,21 @@ route("GET", "/projects", "full", (c) => {
   return { items };
 });
 
+function nextProjectCode(): string {
+  let max = 0;
+  for (const p of db.projects) {
+    const m = /^PRJ-(\d+)$/i.exec(p.code);
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return `PRJ-${String(max + 1).padStart(2, "0")}`;
+}
+
+// Xem trước mã dự án tự tăng tiếp theo cho modal 05C
+route("GET", "/projects/next-code", "full", (c) => {
+  if (!permissionsOf(c.actor.role).includes("project.create")) fail(403, "FORBIDDEN_SCOPE", "Bạn không có quyền tạo dự án.");
+  return { code: nextProjectCode() };
+});
+
 // API-13 — Tạo dự án (05C)
 route("POST", "/projects", "full", (c) => {
   const a = c.actor, b = c.body;
@@ -57,8 +72,7 @@ route("POST", "/projects", "full", (c) => {
   const pm = empById(pmId);
   if (!pm || !canSeeEmployee(a, pm) || pm.status === "INACTIVE") fail(400, "VALIDATION", "PM không hợp lệ hoặc ngoài phạm vi.");
   if (!isDate(startDate) || !isDate(endDate) || endDate < startDate) fail(400, "VALIDATION", "Ngày kết thúc phải sau ngày bắt đầu.");
-  const code = (b.code || `PRJ-${String(db.projects.length + 1).padStart(2, "0")}`).toUpperCase();
-  if (db.projects.some((p) => p.code === code)) fail(409, "DUPLICATE", "Mã dự án đã tồn tại.");
+  const code = nextProjectCode();
   const p: Project = { id: crypto.randomUUID(), code, name, deptId, pmId, startDate, endDate, status: "ACTIVE",
                        description: b.description || "", createdAt: isoVN() };
   db.projects.push(p);

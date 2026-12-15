@@ -239,16 +239,17 @@ function ProjectDrawer({ id, onClose }: { id: string; onClose: () => void }) {
 function CreateProjectModal({ depts, onClose, onCreated }: { depts: Department[]; onClose: () => void; onCreated: (id: string) => void }) {
   const data = useData();
   const toast = useToast();
-  const [v, setV] = useState({ code: "", name: "", deptId: "", startDate: todayVN(), endDate: "", description: "" });
+  const [v, setV] = useState({ name: "", deptId: "", startDate: todayVN(), endDate: "", description: "" });
   const [pm, setPm] = useState<{ id: string; fullName: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { busy, run } = useAction();
+  const nextCode = useAsync(() => data.projects.nextCode(), [data.ver.projects]);
   const ok = v.name.trim() && v.deptId && pm && v.startDate && v.endDate && v.endDate >= v.startDate;
 
   const submit = () => run(async () => {
     setError(null);
     try {
-      const r = await data.projects.create({ ...v, code: v.code.trim() || undefined, name: v.name.trim(), pmId: pm!.id });
+      const r = await data.projects.create({ ...v, name: v.name.trim(), pmId: pm!.id });
       toast.ok(`Đã tạo dự án ${r.project.code}.`);
       onClose();
       onCreated(r.project.id);
@@ -261,7 +262,9 @@ function CreateProjectModal({ depts, onClose, onCreated }: { depts: Department[]
       <div className="stack">
         {error && <div className="note err">{error}</div>}
         <div className="grid2">
-          <Field label="Mã dự án" hint="Để trống = tự sinh PRJ-xx"><input className="input" value={v.code} onChange={(e) => setV({ ...v, code: e.target.value.toUpperCase() })} /></Field>
+          <Field label="Mã dự án" hint="Hệ thống tự sinh tăng dần khi lưu.">
+            <input className="input mono" value={nextCode.data ?? (nextCode.loading ? "Đang tạo mã…" : "—")} disabled readOnly />
+          </Field>
           <Field label="Phòng ban phụ trách" required><select className="input" value={v.deptId} onChange={(e) => setV({ ...v, deptId: e.target.value })}><option value="">— Chọn —</option><DeptOptions depts={depts} /></select></Field>
         </div>
         <Field label="Tên dự án" required><input className="input" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
