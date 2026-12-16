@@ -15,17 +15,33 @@ const under = (path: string, root: string) => path === root || path.startsWith(r
 export const rankOf = (e: Employee) => { const u = userOfEmp(e.id); return u ? ROLE_RANK[u.role] : 10; };
 export const roleOf = (e: Employee): Role | null => userOfEmp(e.id)?.role ?? null;
 
+/** Kiểm tra nhân sự `e` có nằm dưới tuyến quản lý (trực tiếp hoặc gián tiếp) của `managerEmpId` hay không. */
+export function isSubordinateOf(managerEmpId: string, e: Employee): boolean {
+  let cur = e.managerId;
+  for (let depth = 0; cur && depth < 10; depth++) {
+    if (cur === managerEmpId) return true;
+    cur = empById(cur)?.managerId ?? null;
+  }
+  return false;
+}
+
+/** Có nhân sự dưới quyền trực tiếp (quản lý trực tiếp / Team Lead) hay không. */
+export function hasDirectReports(empId: string): boolean {
+  return db.employees.some((e) => !e.deletedAt && e.status !== "INACTIVE" && e.managerId === empId);
+}
+
 /** Được xem trang Nhân sự & Tháp OSA (02A/02B): mọi vai trò quản trị/quản lý, hoặc EMPLOYEE tầng 1–2 (trừ tầng 3). */
 export const canViewOsa = (a: Actor) => a.role !== "EMPLOYEE" || a.emp.osaTier < 3;
 
 /** Quyền bật/tắt menu & nút ở FE (trả trong GET /me). Server vẫn kiểm tra lại từng API. */
-export function permissionsOf(role: Role, osaTier = 3): string[] {
+export function permissionsOf(role: Role, osaTier = 3, empId?: string): string[] {
   const view = role !== "EMPLOYEE" || osaTier < 3 ? ["employee.view"] : [];
+  const reportTeam = role !== "EMPLOYEE" || (!!empId && hasDirectReports(empId)) ? ["report.viewTeam"] : [];
   const all = ["employee.create", "employee.edit", "project.create", "task.assign", "performance.viewTeam"];
   const admin = ["employee.resetPassword", "employee.viewInactive", "account.manage", "audit.read"];
-  if (role === "DEV" || role === "HR_ADMIN") return [...view, ...all, ...admin];
-  if (role === "MANAGER") return [...view, ...all];
-  return view;
+  if (role === "DEV" || role === "HR_ADMIN") return [...view, ...reportTeam, ...all, ...admin];
+  if (role === "MANAGER") return [...view, ...reportTeam, ...all];
+  return [...view, ...reportTeam];
 }
 
 /** Phòng ban được xem: DEV/HR toàn bộ; MANAGER nhánh scope; EMPLOYEE phòng mình. */
@@ -103,10 +119,13 @@ export function canSeeTasksOf(a: Actor, e: Employee): boolean {
   return canSeeEmployee(a, e);
 }
 
-/** Nhân sự trong phạm vi xem Báo cáo ngày (API-21/37): DEV/HR toàn bộ; MANAGER nhánh quản lý; EMPLOYEE chỉ bản thân. */
+/** Nhân sự trong phạm vi xem Báo cáo ngày (API-21/08/37):
+ * DEV/HR toàn bộ; MANAGER nhánh quản lý + tuyến dưới; quản lý trực tiếp xem bản thân + tuyến dưới; nhân viên thường chỉ bản thân. */
 export function canSeeReportsOf(a: Actor, e: Employee): boolean {
-  if (a.role === "EMPLOYEE") return e.id === a.emp.id;
-  return canSeeEmployee(a, e);
+  if (e.id === a.emp.id) return true;
+  if (a.role === "DEV" || a.role === "HR_ADMIN") return true;
+  if (a.role === "MANAGER") return under(pathOf(e), a.user.scopeDeptPath!) || isSubordinateOf(a.emp.id, e);
+  return isSubordinateOf(a.emp.id, e);
 }
 
 // ---------- Tài khoản ----------

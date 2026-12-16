@@ -45,7 +45,7 @@ config/index.ts → api/client.ts → api/services.ts → contexts/DataContext.t
 - Nhân viên không thấy bảng xếp hạng hiệu suất.
 - Nhân sự tuyến dưới (`EMPLOYEE` tầng 3) không thấy menu và không có quyền truy cập trang Nhân sự & báo cáo (`02A/02B`, quyền `employee.view`); đăng nhập mặc định vào `/performance`.
 - Phân quyền xem dự án: `EMPLOYEE` chỉ xem dự án mình tham gia (thành viên/PM); `MANAGER` xem dự án thuộc nhánh quản lý (và dự án mình tham gia); `DEV`/`HR_ADMIN` xem toàn bộ.
-- Phân quyền xem báo cáo ngày (`06A`): `EMPLOYEE` chỉ xem/nộp báo cáo của chính mình; `MANAGER` xem nhánh quản lý; `DEV`/`HR_ADMIN` xem toàn bộ.
+- Phân quyền xem báo cáo ngày (`06A`): nhân viên thường chỉ xem/nộp báo cáo của chính mình; quản lý trực tiếp (Team Lead có cấp dưới theo `managerId`) xem bản thân + nhân sự dưới quyền (kèm tab **Nhân sự quản lý** & lọc theo tên nhân sự); `MANAGER` xem toàn bộ nhánh quản lý + tuyến dưới (kéo quyền lên trên); `DEV`/`HR_ADMIN` xem toàn bộ.
 - Task chỉ có IN_PROGRESS / DONE (OVERDUE do server tính). Dự án ACTIVE / COMPLETED / ARCHIVED (AT_RISK do server tính).
 
 ## 6. Bộ lọc nằm trên URL

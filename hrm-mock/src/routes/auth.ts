@@ -129,7 +129,7 @@ route("GET", "/me", "full", (c) => {
   return {
     userId: user.id, employeeId: emp.id, fullName: emp.fullName, email: user.email, jobTitle: emp.jobTitle,
     deptId: d.id, deptName: d.name, role, rank,
-    scope: { type: user.scopeType, deptPath: user.scopeDeptPath }, permissions: permissionsOf(role, emp.osaTier),
+    scope: { type: user.scopeType, deptPath: user.scopeDeptPath }, permissions: permissionsOf(role, emp.osaTier, emp.id),
   };
 });
 

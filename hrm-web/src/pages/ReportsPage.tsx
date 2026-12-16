@@ -1,6 +1,6 @@
 // 06A Luồng báo cáo ngày · 06B Viết / sửa báo cáo (chỉ trong ngày hôm nay)
 import { useEffect, useState } from "react";
-import { Avatar, Button, Field, KpiCard, LoadState, Modal, Segmented } from "@/components/ui";
+import { Avatar, Button, Field, KpiCard, LoadState, Modal, Segmented, Tabs } from "@/components/ui";
 import { DateFilterVN, DateLabel } from "@/components/widgets";
 import { useAuth } from "@/contexts/AuthContext";
 import { useData } from "@/contexts/DataContext";
@@ -13,13 +13,25 @@ import { DeptOptions } from "./shared";
 export function ReportsPage() {
   const data = useData();
   const { me } = useAuth();
-  const viewTeam = can(me, "performance.viewTeam");
-  const [f, setF] = useUrlFilters({ date: todayVN(), status: "ALL", deptId: "" });
+  const viewTeam = can(me, "report.viewTeam");
+  const canFilterDept = can(me, "performance.viewTeam");
+  const [f, setF] = useUrlFilters({ tab: "all", date: todayVN(), status: "ALL", deptId: "", employeeId: "" });
+  const activeTab = viewTeam && f.tab === "managed" ? "managed" : "all";
   const [writing, setWriting] = useState(false);
-  const depts = useAsync(() => (viewTeam ? data.departments() : Promise.resolve([])), [viewTeam, data.ver.departments]);
-  const feed = useAsync(() => data.reports.feed({ date: f.date, status: viewTeam ? f.status : "ALL", deptId: viewTeam ? f.deptId : "" }), [f.date, f.status, f.deptId, viewTeam, data.ver.reports]);
+  const depts = useAsync(() => (canFilterDept ? data.departments() : Promise.resolve([])), [canFilterDept, data.ver.departments]);
+  const feed = useAsync(
+    () => data.reports.feed({
+      date: f.date,
+      status: viewTeam ? f.status : "ALL",
+      deptId: activeTab === "all" && canFilterDept ? f.deptId : "",
+      scope: activeTab === "managed" ? "SUBORDINATES" : "ALL",
+      employeeId: viewTeam ? f.employeeId : "",
+    }),
+    [f.date, f.status, f.deptId, f.employeeId, activeTab, viewTeam, canFilterDept, data.ver.reports],
+  );
   const mine = useAsync(() => data.reports.mine(todayVN()), [data.ver.reports]);
   const k = feed.data?.kpi;
+  const managed = feed.data?.managedEmployees ?? [];
   const isToday = f.date === todayVN();
 
   return (
@@ -38,6 +50,19 @@ export function ReportsPage() {
       </div>
 
       {viewTeam && (
+        <div className="card" style={{ marginBottom: 12 }}>
+          <Tabs
+            value={activeTab}
+            onChange={(t) => setF({ tab: t, deptId: null, employeeId: null })}
+            tabs={[
+              { value: "all", label: "Báo cáo ngày" },
+              { value: "managed", label: "Nhân sự quản lý", count: managed.length || undefined },
+            ]}
+          />
+        </div>
+      )}
+
+      {viewTeam && (
         <div className="kpis">
           <KpiCard label="Đã nộp" value={k ? `${k.submittedCount}/${k.totalActive}` : "—"} tone="green" hint={k && k.totalActive ? `${Math.round((k.submittedCount / k.totalActive) * 100)}%` : undefined} />
           <KpiCard label="Chưa nộp" value={k?.missingCount ?? "—"} tone="red" />
@@ -53,9 +78,17 @@ export function ReportsPage() {
               { value: "ALL", label: "Tất cả" }, { value: "BLOCKER", label: "Có vướng mắc" }, { value: "MISSING", label: "Chưa nộp" },
             ]} />
             <span className="spacer" />
-            <select className="input input-sm" style={{ width: 200 }} value={f.deptId} onChange={(e) => setF({ deptId: e.target.value })}>
-              <option value="">Tất cả phòng ban</option><DeptOptions depts={depts.data ?? []} />
-            </select>
+            {managed.length > 0 && (
+              <select className="input input-sm" style={{ width: 220 }} value={f.employeeId} onChange={(e) => setF({ employeeId: e.target.value })}>
+                <option value="">Tất cả nhân sự dưới quyền ({managed.length})</option>
+                {managed.map((e) => <option key={e.id} value={e.id}>{e.fullName} · {e.jobTitle}</option>)}
+              </select>
+            )}
+            {activeTab === "all" && canFilterDept && (
+              <select className="input input-sm" style={{ width: 200 }} value={f.deptId} onChange={(e) => setF({ deptId: e.target.value, employeeId: null })}>
+                <option value="">Tất cả phòng ban</option><DeptOptions depts={depts.data ?? []} />
+              </select>
+            )}
           </>
         )}
       </div>

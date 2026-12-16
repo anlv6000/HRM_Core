@@ -106,6 +106,7 @@ export interface DailyReportFeed {
   date: string;
   kpi: { submittedCount: number; totalActive: number; missingCount: number; blockerCount: number };
   missingEmployees: { id: string; fullName: string; jobTitle: string }[];
+  managedEmployees?: { id: string; fullName: string; jobTitle: string; deptName: string }[];
   items: DailyReportItem[];
 }
 export interface MyReport {
