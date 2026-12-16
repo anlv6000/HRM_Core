@@ -2,7 +2,7 @@
 import type { Me } from "@/types/api";
 
 export type Permission =
-  | "employee.create" | "employee.edit" | "employee.resetPassword" | "employee.viewInactive"
+  | "employee.view" | "employee.create" | "employee.edit" | "employee.resetPassword" | "employee.viewInactive"
   | "project.create" | "task.assign" | "performance.viewTeam" | "account.manage" | "audit.read";
 
 export const can = (me: Me | null | undefined, p: Permission) => !!me?.permissions.includes(p);

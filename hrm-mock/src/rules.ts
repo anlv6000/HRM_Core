@@ -15,13 +15,17 @@ const under = (path: string, root: string) => path === root || path.startsWith(r
 export const rankOf = (e: Employee) => { const u = userOfEmp(e.id); return u ? ROLE_RANK[u.role] : 10; };
 export const roleOf = (e: Employee): Role | null => userOfEmp(e.id)?.role ?? null;
 
+/** Được xem trang Nhân sự & Tháp OSA (02A/02B): mọi vai trò quản trị/quản lý, hoặc EMPLOYEE tầng 1–2 (trừ tầng 3). */
+export const canViewOsa = (a: Actor) => a.role !== "EMPLOYEE" || a.emp.osaTier < 3;
+
 /** Quyền bật/tắt menu & nút ở FE (trả trong GET /me). Server vẫn kiểm tra lại từng API. */
-export function permissionsOf(role: Role): string[] {
+export function permissionsOf(role: Role, osaTier = 3): string[] {
+  const view = role !== "EMPLOYEE" || osaTier < 3 ? ["employee.view"] : [];
   const all = ["employee.create", "employee.edit", "project.create", "task.assign", "performance.viewTeam"];
   const admin = ["employee.resetPassword", "employee.viewInactive", "account.manage", "audit.read"];
-  if (role === "DEV" || role === "HR_ADMIN") return [...all, ...admin];
-  if (role === "MANAGER") return all;
-  return [];
+  if (role === "DEV" || role === "HR_ADMIN") return [...view, ...all, ...admin];
+  if (role === "MANAGER") return [...view, ...all];
+  return view;
 }
 
 /** Phòng ban được xem: DEV/HR toàn bộ; MANAGER nhánh scope; EMPLOYEE phòng mình. */

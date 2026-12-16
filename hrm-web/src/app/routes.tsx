@@ -24,6 +24,10 @@ function RequirePerm({ perm, children }: { perm: Permission; children: ReactNode
   const { me } = useAuth();
   return can(me, perm) ? <>{children}</> : <ForbiddenPage />;
 }
+function HomeRedirect() {
+  const { me } = useAuth();
+  return <Navigate to={can(me, "employee.view") ? "/employees" : "/performance"} replace />;
+}
 
 export function AppRoutes() {
   return (
@@ -31,8 +35,8 @@ export function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />               {/* 01A */}
       <Route path="/activate" element={<ActivatePage />} />         {/* 07B */}
       <Route element={<RequireAuth><AppShell /></RequireAuth>}>
-        <Route index element={<Navigate to="/employees" replace />} />
-        <Route path="/employees" element={<EmployeesPage />} />     {/* 02A + 02B/02C/02D */}
+        <Route index element={<HomeRedirect />} />
+        <Route path="/employees" element={<RequirePerm perm="employee.view"><EmployeesPage /></RequirePerm>} /> {/* 02A + 02B/02C/02D */}
         <Route path="/performance" element={<PerformancePage />} /> {/* 03A + 03B */}
         <Route path="/projects" element={<ProjectsPage />} />       {/* 05A + 05B/05C */}
         <Route path="/reports" element={<ReportsPage />} />         {/* 06A + 06B */}

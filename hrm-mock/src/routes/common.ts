@@ -1,7 +1,7 @@
 // Dùng chung — API-06 (cây phòng ban), API-37 (tìm kiếm Topbar)
 import { db } from "../db.ts";
 import { route } from "../http.ts";
-import { canSeeDept, canSeeEmployee, canSeeProject, deptById, empById } from "../rules.ts";
+import { canSeeDept, canSeeEmployee, canSeeProject, canViewOsa, deptById, empById } from "../rules.ts";
 import { fail, fold } from "../util.ts";
 
 // API-06 — Dropdown "Phòng ban"
@@ -27,9 +27,11 @@ route("GET", "/search", "full", (c) => {
   const q = fold(c.query.get("q") || "");
   if (q.trim().length < 2) fail(400, "VALIDATION", "Nhập ít nhất 2 ký tự.");
   const limit = Math.min(10, Number(c.query.get("limit")) || 5);
-  const employees = db.employees
-    .filter((e) => !e.deletedAt && canSeeEmployee(a, e) && fold(e.fullName + " " + e.empCode).includes(q))
-    .slice(0, limit).map((e) => ({ id: e.id, fullName: e.fullName, empCode: e.empCode, deptName: deptById(e.deptId)!.name }));
+  const employees = canViewOsa(a)
+    ? db.employees
+        .filter((e) => !e.deletedAt && canSeeEmployee(a, e) && fold(e.fullName + " " + e.empCode).includes(q))
+        .slice(0, limit).map((e) => ({ id: e.id, fullName: e.fullName, empCode: e.empCode, deptName: deptById(e.deptId)!.name }))
+    : [];
   const projects = db.projects.filter((p) => canSeeProject(a, p) && fold(p.name + " " + p.code).includes(q))
     .slice(0, limit).map((p) => ({ id: p.id, code: p.code, name: p.name }));
   const reports = db.reports

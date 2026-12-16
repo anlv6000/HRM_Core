@@ -2,7 +2,7 @@
 import { db, type Employee, type EmpStatus } from "../db.ts";
 import { audit, need, route } from "../http.ts";
 import {
-  canManageEmployee, canSeeDept, canSeeEmployee, deptById, empById, pathOf, permissionsOf, userOfEmp,
+  canManageEmployee, canSeeDept, canSeeEmployee, canViewOsa, deptById, empById, pathOf, permissionsOf, userOfEmp,
   type Actor,
 } from "../rules.ts";
 import { fail, fold, genTempPassword, isDate, isoVN, paginate, vnToday } from "../util.ts";
@@ -43,6 +43,7 @@ function parseDate(v: string | null) {
 // API-07 — Tháp OSA 3 tầng + trạng thái nộp báo cáo theo ngày (02A)
 route("GET", "/employees/osa-pyramid", "full", (c) => {
   const a = c.actor, q = c.query;
+  if (!canViewOsa(a)) fail(403, "FORBIDDEN_SCOPE", "Nhân sự tuyến dưới (tầng 3) không có quyền xem trang Nhân sự & Tháp OSA.");
   const d = deptById(q.get("deptId") || "") ?? (a.role === "EMPLOYEE" ? a.dept : db.depts.find((x) => x.path === (a.user.scopeDeptPath || "cty")));
   if (!d) fail(404, "NOT_FOUND", "Không tìm thấy phòng ban.");
   if (!canSeeDept(a, d!)) fail(403, "FORBIDDEN_SCOPE", "Bạn không có quyền xem phòng ban này.");
@@ -138,6 +139,7 @@ route("GET", "/employees/next-code", "full", (c) => {
 // API-08 — Drawer chi tiết nhân sự (02B), kèm báo cáo của ngày đang lọc
 route("GET", "/employees/:id", "full", (c) => {
   const a = c.actor;
+  if (!canViewOsa(a) && c.params.id !== a.emp.id) fail(403, "FORBIDDEN_SCOPE", "Nhân sự tuyến dưới (tầng 3) không có quyền xem hồ sơ nhân sự khác.");
   const e = empById(c.params.id);
   if (!e || !canSeeEmployee(a, e)) fail(404, "NOT_FOUND", "Không tìm thấy nhân sự.");
   const date = parseDate(c.query.get("date"));

@@ -11,11 +11,11 @@ import { Avatar, Icon, type IconName } from "./ui";
 import { RoleBadge } from "./widgets";
 
 /** Menu trái. `perm` để trống = ai cũng thấy. */
-const NAV: { to: string; label: string; icon: IconName; perm?: Permission; section?: string }[] = [
-  { to: "/employees", label: "Nhân sự & báo cáo", icon: "users", section: "Vận hành" },
-  { to: "/performance", label: "Hiệu suất & Task", icon: "chart" },
-  { to: "/projects", label: "Dự án", icon: "folder" },
-  { to: "/reports", label: "Báo cáo ngày", icon: "report" },
+const NAV: { to: string; label: string; icon: IconName; perm?: Permission; section: string }[] = [
+  { to: "/employees", label: "Nhân sự & báo cáo", icon: "users", perm: "employee.view", section: "Vận hành" },
+  { to: "/performance", label: "Hiệu suất & Task", icon: "chart", section: "Vận hành" },
+  { to: "/projects", label: "Dự án", icon: "folder", section: "Vận hành" },
+  { to: "/reports", label: "Báo cáo ngày", icon: "report", section: "Vận hành" },
   { to: "/accounts", label: "Quản lý tài khoản", icon: "key", perm: "account.manage", section: "Quản trị" },
 ];
 
@@ -90,9 +90,9 @@ export function AppShell() {
       <aside className="sidebar">
         <div className="brand"><span className="brand-logo">HR</span> HRM Core</div>
         <nav className="nav">
-          {NAV.filter((n) => !n.perm || can(me, n.perm)).map((n) => (
+          {NAV.filter((n) => !n.perm || can(me, n.perm)).map((n, i, list) => (
             <div key={n.to} style={{ display: "contents" }}>
-              {n.section && <div className="nav-section">{n.section}</div>}
+              {(i === 0 || list[i - 1].section !== n.section) && <div className="nav-section">{n.section}</div>}
               <NavLink to={n.to}><Icon name={n.icon} /> {n.label}</NavLink>
             </div>
           ))}

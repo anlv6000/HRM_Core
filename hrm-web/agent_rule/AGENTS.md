@@ -43,6 +43,7 @@ config/index.ts → api/client.ts → api/services.ts → contexts/DataContext.t
 - Chỉ DEV/HR_ADMIN thấy & cấp mật khẩu tạm. MANAGER tạo nhân sự → tài khoản PENDING.
 - Báo cáo ngày chỉ nộp/sửa **trong ngày hôm nay**. Ngày cũ chỉ xem.
 - Nhân viên không thấy bảng xếp hạng hiệu suất.
+- Nhân sự tuyến dưới (`EMPLOYEE` tầng 3) không thấy menu và không có quyền truy cập trang Nhân sự & báo cáo (`02A/02B`, quyền `employee.view`); đăng nhập mặc định vào `/performance`.
 - Task chỉ có IN_PROGRESS / DONE (OVERDUE do server tính). Dự án ACTIVE / COMPLETED / ARCHIVED (AT_RISK do server tính).
 
 ## 6. Bộ lọc nằm trên URL

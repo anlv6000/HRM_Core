@@ -34,7 +34,7 @@ const LOGIN_MSG: Record<string, string> = {
 export function LoginPage() {
   const { status, login } = useAuth();
   const nav = useNavigate();
-  const from = (useLocation().state as { from?: string } | null)?.from ?? "/employees";
+  const from = (useLocation().state as { from?: string } | null)?.from ?? "/";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [token, setToken] = useState<string | null>(null);
@@ -114,7 +114,7 @@ export function ActivatePage() {
     run(async () => {
       try {
         await activate(st.activationToken!, temp, pw, confirm);
-        nav("/employees", { replace: true });
+        nav("/", { replace: true });
       } catch (err) {
         if (err instanceof ApiError && err.status === 401 && err.errorCode === "UNAUTHENTICATED") { nav("/login", { replace: true }); return; }
         setError(errorText(err));
