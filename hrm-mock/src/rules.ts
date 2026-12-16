@@ -103,6 +103,12 @@ export function canSeeTasksOf(a: Actor, e: Employee): boolean {
   return canSeeEmployee(a, e);
 }
 
+/** Nhân sự trong phạm vi xem Báo cáo ngày (API-21/37): DEV/HR toàn bộ; MANAGER nhánh quản lý; EMPLOYEE chỉ bản thân. */
+export function canSeeReportsOf(a: Actor, e: Employee): boolean {
+  if (a.role === "EMPLOYEE") return e.id === a.emp.id;
+  return canSeeEmployee(a, e);
+}
+
 // ---------- Tài khoản ----------
 export function assertScopeMatchesRole(role: Role, scopeType: string, scopePath: string | null, emp: Employee) {
   const ok = { DEV: "ALL_SYSTEM", HR_ADMIN: "COMPANY", MANAGER: "SUBTREE", EMPLOYEE: "DEPARTMENT" }[role] === scopeType;

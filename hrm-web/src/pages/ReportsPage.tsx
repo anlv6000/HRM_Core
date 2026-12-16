@@ -2,18 +2,22 @@
 import { useEffect, useState } from "react";
 import { Avatar, Button, Field, KpiCard, LoadState, Modal, Segmented } from "@/components/ui";
 import { DateFilterVN, DateLabel } from "@/components/widgets";
+import { useAuth } from "@/contexts/AuthContext";
 import { useData } from "@/contexts/DataContext";
 import { errorText, useToast } from "@/contexts/ToastContext";
 import { fmtDateTime, fmtTime, todayVN } from "@/lib/format";
 import { useAction, useAsync, useUrlFilters } from "@/lib/hooks";
+import { can } from "@/lib/permissions";
 import { DeptOptions } from "./shared";
 
 export function ReportsPage() {
   const data = useData();
+  const { me } = useAuth();
+  const viewTeam = can(me, "performance.viewTeam");
   const [f, setF] = useUrlFilters({ date: todayVN(), status: "ALL", deptId: "" });
   const [writing, setWriting] = useState(false);
-  const depts = useAsync(() => data.departments(), [data.ver.departments]);
-  const feed = useAsync(() => data.reports.feed({ date: f.date, status: f.status, deptId: f.deptId }), [f.date, f.status, f.deptId, data.ver.reports]);
+  const depts = useAsync(() => (viewTeam ? data.departments() : Promise.resolve([])), [viewTeam, data.ver.departments]);
+  const feed = useAsync(() => data.reports.feed({ date: f.date, status: viewTeam ? f.status : "ALL", deptId: viewTeam ? f.deptId : "" }), [f.date, f.status, f.deptId, viewTeam, data.ver.reports]);
   const mine = useAsync(() => data.reports.mine(todayVN()), [data.ver.reports]);
   const k = feed.data?.kpi;
   const isToday = f.date === todayVN();
@@ -33,30 +37,36 @@ export function ReportsPage() {
         </Button>
       </div>
 
-      <div className="kpis">
-        <KpiCard label="Đã nộp" value={k ? `${k.submittedCount}/${k.totalActive}` : "—"} tone="green" hint={k && k.totalActive ? `${Math.round((k.submittedCount / k.totalActive) * 100)}%` : undefined} />
-        <KpiCard label="Chưa nộp" value={k?.missingCount ?? "—"} tone="red" />
-        <KpiCard label="Có vướng mắc" value={k?.blockerCount ?? "—"} tone="amber" />
-      </div>
+      {viewTeam && (
+        <div className="kpis">
+          <KpiCard label="Đã nộp" value={k ? `${k.submittedCount}/${k.totalActive}` : "—"} tone="green" hint={k && k.totalActive ? `${Math.round((k.submittedCount / k.totalActive) * 100)}%` : undefined} />
+          <KpiCard label="Chưa nộp" value={k?.missingCount ?? "—"} tone="red" />
+          <KpiCard label="Có vướng mắc" value={k?.blockerCount ?? "—"} tone="amber" />
+        </div>
+      )}
 
       <div className="card card-pad row wrap" style={{ marginBottom: 12 }}>
         <DateFilterVN value={f.date} onChange={(d) => setF({ date: d })} />
-        <Segmented value={f.status} onChange={(s) => setF({ status: s })} options={[
-          { value: "ALL", label: "Tất cả" }, { value: "BLOCKER", label: "Có vướng mắc" }, { value: "MISSING", label: "Chưa nộp" },
-        ]} />
-        <span className="spacer" />
-        <select className="input input-sm" style={{ width: 200 }} value={f.deptId} onChange={(e) => setF({ deptId: e.target.value })}>
-          <option value="">Tất cả phòng ban</option><DeptOptions depts={depts.data ?? []} />
-        </select>
+        {viewTeam && (
+          <>
+            <Segmented value={f.status} onChange={(s) => setF({ status: s })} options={[
+              { value: "ALL", label: "Tất cả" }, { value: "BLOCKER", label: "Có vướng mắc" }, { value: "MISSING", label: "Chưa nộp" },
+            ]} />
+            <span className="spacer" />
+            <select className="input input-sm" style={{ width: 200 }} value={f.deptId} onChange={(e) => setF({ deptId: e.target.value })}>
+              <option value="">Tất cả phòng ban</option><DeptOptions depts={depts.data ?? []} />
+            </select>
+          </>
+        )}
       </div>
 
-      <div className="split-wide" style={{ gridTemplateColumns: "1fr 300px" }}>
+      <div className={viewTeam ? "split-wide" : ""} style={viewTeam ? { gridTemplateColumns: "1fr 300px" } : undefined}>
         <div className="card">
           <LoadState loading={feed.loading} error={feed.error} empty={!feed.data} onRetry={feed.reload}>
-            {f.status === "MISSING"
+            {viewTeam && f.status === "MISSING"
               ? <div className="state">Danh sách người chưa nộp ở cột bên phải.</div>
               : feed.data?.items.length === 0
-                ? <div className="state">Chưa có báo cáo nào{isToday ? " hôm nay" : " trong ngày này"}.</div>
+                ? <div className="state">{viewTeam ? "Chưa có báo cáo nào" : "Bạn chưa nộp báo cáo"}{isToday ? " hôm nay" : " trong ngày này"}.</div>
                 : feed.data?.items.map((r) => (
                   <article key={r.id} className="report-item">
                     <div className="row"><Avatar name={r.employeeName} /><div><b>{r.employeeName}</b><div className="small muted">{r.jobTitle} · {r.deptName}</div></div>
@@ -69,15 +79,17 @@ export function ReportsPage() {
                 ))}
           </LoadState>
         </div>
-        <div className="card">
-          <div className="card-head"><h3>Chưa nộp</h3><span className="spacer" /><span className="badge tone-red">{feed.data?.missingEmployees.length ?? 0}</span></div>
-          {feed.data?.missingEmployees.length === 0 && <div className="state">Tất cả đã nộp 🎉</div>}
-          {feed.data?.missingEmployees.map((e) => (
-            <div key={e.id} className="row" style={{ padding: "8px 12px", borderBottom: "1px solid var(--line)" }}>
-              <Avatar name={e.fullName} dot="red" /><div style={{ minWidth: 0 }}><div className="ellipsis">{e.fullName}</div><div className="small muted ellipsis">{e.jobTitle}</div></div>
-            </div>
-          ))}
-        </div>
+        {viewTeam && (
+          <div className="card">
+            <div className="card-head"><h3>Chưa nộp</h3><span className="spacer" /><span className="badge tone-red">{feed.data?.missingEmployees.length ?? 0}</span></div>
+            {feed.data?.missingEmployees.length === 0 && <div className="state">Tất cả đã nộp 🎉</div>}
+            {feed.data?.missingEmployees.map((e) => (
+              <div key={e.id} className="row" style={{ padding: "8px 12px", borderBottom: "1px solid var(--line)" }}>
+                <Avatar name={e.fullName} dot="red" /><div style={{ minWidth: 0 }}><div className="ellipsis">{e.fullName}</div><div className="small muted ellipsis">{e.jobTitle}</div></div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {writing && <ReportFormModal onClose={() => setWriting(false)} />}

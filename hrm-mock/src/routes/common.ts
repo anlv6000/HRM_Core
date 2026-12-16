@@ -1,7 +1,7 @@
 // Dùng chung — API-06 (cây phòng ban), API-37 (tìm kiếm Topbar)
 import { db } from "../db.ts";
 import { route } from "../http.ts";
-import { canSeeDept, canSeeEmployee, canSeeProject, canViewOsa, deptById, empById } from "../rules.ts";
+import { canSeeDept, canSeeEmployee, canSeeProject, canSeeReportsOf, canViewOsa, deptById, empById } from "../rules.ts";
 import { fail, fold } from "../util.ts";
 
 // API-06 — Dropdown "Phòng ban"
@@ -35,7 +35,7 @@ route("GET", "/search", "full", (c) => {
   const projects = db.projects.filter((p) => canSeeProject(a, p) && fold(p.name + " " + p.code).includes(q))
     .slice(0, limit).map((p) => ({ id: p.id, code: p.code, name: p.name }));
   const reports = db.reports
-    .filter((r) => { const e = empById(r.employeeId); return !!e && canSeeEmployee(a, e) && fold(r.shortSummary + " " + e.fullName).includes(q); })
+    .filter((r) => { const e = empById(r.employeeId); return !!e && canSeeReportsOf(a, e) && fold(r.shortSummary + " " + e.fullName).includes(q); })
     .sort((x, y) => y.reportDate.localeCompare(x.reportDate)).slice(0, limit)
     .map((r) => ({ id: r.id, date: r.reportDate, employeeName: empById(r.employeeId)!.fullName, shortSummary: r.shortSummary }));
   return { employees, projects, reports };

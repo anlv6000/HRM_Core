@@ -1,19 +1,19 @@
 // Luồng 5: Báo cáo công việc ngày — API-21, 22, 36
 import { db, type Employee } from "../db.ts";
 import { need, route } from "../http.ts";
-import { canSeeEmployee, deptById, empById, pathOf } from "../rules.ts";
+import { canSeeReportsOf, deptById, empById, pathOf } from "../rules.ts";
 import { fail, isDate, isoVN, vnToday } from "../util.ts";
 
 const under = (path: string, root: string) => path === root || path.startsWith(root + ".");
 const required = (e: Employee) => e.status === "ACTIVE" || e.status === "ONBOARDING";
 
-// API-21 — KPI + luồng báo cáo theo ngày (06A). MANAGER: nhánh; EMPLOYEE: phòng mình.
+// API-21 — KPI + luồng báo cáo theo ngày (06A). DEV/HR: toàn bộ; MANAGER: nhánh; EMPLOYEE: chỉ bản thân.
 route("GET", "/daily-reports", "full", (c) => {
   const a = c.actor, q = c.query;
   const date = q.get("date") || vnToday();
   if (!isDate(date)) fail(400, "VALIDATION", "Ngày không hợp lệ.");
   const d = q.get("deptId") ? deptById(q.get("deptId")!) : undefined;
-  const people = db.employees.filter((e) => !e.deletedAt && e.status !== "INACTIVE" && canSeeEmployee(a, e) && (!d || under(pathOf(e), d.path)));
+  const people = db.employees.filter((e) => !e.deletedAt && e.status !== "INACTIVE" && canSeeReportsOf(a, e) && (!d || under(pathOf(e), d.path)));
   const reqd = people.filter(required);
   const reports = db.reports.filter((r) => r.reportDate === date && people.some((e) => e.id === r.employeeId));
   const status = (q.get("status") || "ALL").toUpperCase();

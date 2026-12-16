@@ -2,7 +2,7 @@
 import { db, type Employee, type EmpStatus } from "../db.ts";
 import { audit, need, route } from "../http.ts";
 import {
-  canManageEmployee, canSeeDept, canSeeEmployee, canViewOsa, deptById, empById, pathOf, permissionsOf, userOfEmp,
+  canManageEmployee, canSeeDept, canSeeEmployee, canSeeReportsOf, canViewOsa, deptById, empById, pathOf, permissionsOf, userOfEmp,
   type Actor,
 } from "../rules.ts";
 import { fail, fold, genTempPassword, isDate, isoVN, paginate, vnToday } from "../util.ts";
@@ -150,6 +150,7 @@ route("GET", "/employees/:id", "full", (c) => {
   const u = userOfEmp(e!.id);
   const seeAccount = u && (a.role === "DEV" || a.role === "HR_ADMIN" || manage || e!.id === a.emp.id);
   const d = deptById(e!.deptId)!;
+  const canReadReport = canSeeReportsOf(a, e!);
   return {
     employee: {
       id: e!.id, code: e!.empCode, fullName: e!.fullName, jobTitle: e!.jobTitle, deptId: d.id, deptName: d.name,
@@ -160,8 +161,11 @@ route("GET", "/employees/:id", "full", (c) => {
     chainOfCommand: chain.map((x) => x.id),
     chainNames: chain.map((x) => x.fullName),
     dailyReport: {
-      date, status: s.reportStatus, submittedAt: s.submittedAt, shortSummary: s.report?.shortSummary ?? null,
-      completedWork: s.report?.completedWork ?? null, nextPlan: s.report?.nextPlan ?? null, blocker: s.report?.blocker || null,
+      date, status: s.reportStatus, submittedAt: s.submittedAt,
+      shortSummary: canReadReport ? (s.report?.shortSummary ?? null) : null,
+      completedWork: canReadReport ? (s.report?.completedWork ?? null) : null,
+      nextPlan: canReadReport ? (s.report?.nextPlan ?? null) : null,
+      blocker: canReadReport ? (s.report?.blocker || null) : null,
     },
     account: seeAccount ? { userId: u!.id, email: u!.email, role: u!.role, status: u!.status } : null,
     canEdit: manage,
