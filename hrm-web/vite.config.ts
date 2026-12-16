@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
     server: {
-      port: 5173,
+      port: 8089,
       proxy: { "/api": { target: env.VITE_PROXY_TARGET || "http://localhost:4010", changeOrigin: true } },
     },
   };
