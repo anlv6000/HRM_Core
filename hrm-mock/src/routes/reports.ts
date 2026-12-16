@@ -1,7 +1,7 @@
 // Luồng 5: Báo cáo công việc ngày — API-21, 22, 36
 import { db, type Employee } from "../db.ts";
 import { need, route } from "../http.ts";
-import { canSeeReportsOf, deptById, empById, isSubordinateOf, pathOf } from "../rules.ts";
+import { canSeeReportsOf, deptById, empById, isSubordinateOf, pathOf, resolveScopedDept } from "../rules.ts";
 import { fail, isDate, isoVN, vnToday } from "../util.ts";
 
 const under = (path: string, root: string) => path === root || path.startsWith(root + ".");
@@ -12,14 +12,16 @@ route("GET", "/daily-reports", "full", (c) => {
   const a = c.actor, q = c.query;
   const date = q.get("date") || vnToday();
   if (!isDate(date)) fail(400, "VALIDATION", "Ngày không hợp lệ.");
-  const d = q.get("deptId") ? deptById(q.get("deptId")!) : undefined;
+  const d = resolveScopedDept(a, q.get("deptId"));
   const scope = (q.get("scope") || "ALL").toUpperCase();
   const employeeId = q.get("employeeId") || "";
 
   const inScope = db.employees.filter((e) => !e.deletedAt && e.status !== "INACTIVE" && canSeeReportsOf(a, e) && (!d || under(pathOf(e), d.path)));
-  // Danh sách nhân sự dưới quyền (trực tiếp hoặc gián tiếp); với DEV/HR không có cấp dưới trực tiếp thì lấy toàn bộ nhân sự trong phạm vi trừ bản thân.
-  const subs = inScope.filter((e) => isSubordinateOf(a.emp.id, e));
-  const managedPool = subs.length > 0 ? subs : (a.role === "DEV" || a.role === "HR_ADMIN" || a.role === "MANAGER" ? inScope.filter((e) => e.id !== a.emp.id) : []);
+  // Thuần theo phạm vi quyền (Scope): DEV/HR toàn công ty, MANAGER nhánh + tuyến dưới (trừ bản thân), Team Lead theo isSubordinateOf.
+  const managedPool =
+    a.role === "DEV" || a.role === "HR_ADMIN" || a.role === "MANAGER"
+      ? inScope.filter((e) => e.id !== a.emp.id)
+      : inScope.filter((e) => isSubordinateOf(a.emp.id, e));
   const basePeople = scope === "SUBORDINATES" ? managedPool : inScope;
   const people = employeeId ? basePeople.filter((e) => e.id === employeeId) : basePeople;
 

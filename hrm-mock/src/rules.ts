@@ -15,11 +15,13 @@ const under = (path: string, root: string) => path === root || path.startsWith(r
 export const rankOf = (e: Employee) => { const u = userOfEmp(e.id); return u ? ROLE_RANK[u.role] : 10; };
 export const roleOf = (e: Employee): Role | null => userOfEmp(e.id)?.role ?? null;
 
-/** Kiểm tra nhân sự `e` có nằm dưới tuyến quản lý (trực tiếp hoặc gián tiếp) của `managerEmpId` hay không. */
+/** Kiểm tra nhân sự `e` có nằm dưới tuyến quản lý (trực tiếp hoặc gián tiếp) của `managerEmpId` hay không (chống vòng lặp bằng visited). */
 export function isSubordinateOf(managerEmpId: string, e: Employee): boolean {
+  const visited = new Set<string>([e.id]);
   let cur = e.managerId;
-  for (let depth = 0; cur && depth < 10; depth++) {
+  while (cur && !visited.has(cur) && visited.size < 20) {
     if (cur === managerEmpId) return true;
+    visited.add(cur);
     cur = empById(cur)?.managerId ?? null;
   }
   return false;
@@ -49,6 +51,15 @@ export function canSeeDept(a: Actor, d: Dept): boolean {
   if (a.role === "DEV" || a.role === "HR_ADMIN") return true;
   if (a.role === "MANAGER") return under(d.path, a.user.scopeDeptPath!);
   return d.id === a.emp.deptId;
+}
+
+/** Kiểm tra deptId từ query: không tồn tại → 404, ngoài phạm vi → 403 FORBIDDEN_SCOPE. */
+export function resolveScopedDept(a: Actor, deptId: string | null | undefined): Dept | undefined {
+  if (!deptId || deptId === "ALL") return undefined;
+  const d = deptById(deptId);
+  if (!d) fail(404, "NOT_FOUND", "Không tìm thấy phòng ban.");
+  if (!canSeeDept(a, d!)) fail(403, "FORBIDDEN_SCOPE", "Bạn không có quyền truy cập dữ liệu phòng ban này.");
+  return d!;
 }
 
 /** Nhân sự nằm trong phạm vi xem của actor (EMPLOYEE không thấy người INACTIVE). */

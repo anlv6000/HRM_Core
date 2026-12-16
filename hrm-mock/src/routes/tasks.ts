@@ -2,8 +2,8 @@
 import { db, type Task } from "../db.ts";
 import { audit, need, route, type Ctx } from "../http.ts";
 import {
-  canAssign, canEditTask, canSeeProject, canSeeTasksOf, canSetTaskStatus, deptById, empById, isPm, pathOf,
-  projectClosed,
+  canAssign, canEditTask, canSeeProject, canSeeTasksOf, canSetTaskStatus, empById, isPm, pathOf,
+  projectClosed, resolveScopedDept,
 } from "../rules.ts";
 import { fail, isDate, isoVN, vnToday } from "../util.ts";
 
@@ -41,7 +41,7 @@ const getTask = (c: Ctx) => {
 route("GET", "/performance/summary", "full", (c) => {
   const a = c.actor, q = c.query;
   const month = q.get("month") || vnToday().slice(0, 7);
-  const d = q.get("deptId") ? deptById(q.get("deptId")!) : undefined;
+  const d = resolveScopedDept(a, q.get("deptId"));
   const projectId = q.get("projectId") && q.get("projectId") !== "ALL" ? q.get("projectId") : null;
   const tasks = live().filter((t) => {
     const e = empById(t.assigneeId);

@@ -2,7 +2,7 @@
 import { db, type Employee, type EmpStatus } from "../db.ts";
 import { audit, need, route } from "../http.ts";
 import {
-  canManageEmployee, canSeeDept, canSeeEmployee, canSeeReportsOf, canViewOsa, deptById, empById, pathOf, permissionsOf, userOfEmp,
+  canManageEmployee, canSeeDept, canSeeEmployee, canSeeReportsOf, canViewOsa, deptById, empById, isSubordinateOf, pathOf, permissionsOf, userOfEmp,
   type Actor,
 } from "../rules.ts";
 import { fail, fold, genTempPassword, isDate, isoVN, paginate, vnToday } from "../util.ts";
@@ -144,7 +144,11 @@ route("GET", "/employees/:id", "full", (c) => {
   if (!e || !canSeeEmployee(a, e)) fail(404, "NOT_FOUND", "Không tìm thấy nhân sự.");
   const date = parseDate(c.query.get("date"));
   const chain: Employee[] = [];
-  for (let x: Employee | undefined = e; x && chain.length < 10; x = x.managerId ? empById(x.managerId) : undefined) chain.unshift(x!);
+  const seen = new Set<string>();
+  for (let x: Employee | undefined = e; x && !seen.has(x.id) && chain.length < 20; x = x.managerId ? empById(x.managerId) : undefined) {
+    seen.add(x.id);
+    chain.unshift(x);
+  }
   const s = reportStatusOf(e!, date);
   const manage = canManageEmployee(a, e!);
   const u = userOfEmp(e!.id);
@@ -243,6 +247,11 @@ route("PATCH", "/employees/:id", "full", (c) => {
   if (![1, 2, 3].includes(next.osaTier)) fail(400, "VALIDATION", "Tầng OSA phải là 1, 2 hoặc 3.");
   if (!deptById(next.deptId)) fail(400, "VALIDATION", "Phòng ban không tồn tại.");
   if (next.managerId === e!.id) fail(400, "VALIDATION", "Không chọn chính nhân sự làm quản lý trực tiếp.");
+  if (next.managerId) {
+    const mgr = empById(next.managerId);
+    if (!mgr) fail(400, "VALIDATION", "Quản lý trực tiếp không tồn tại.");
+    if (isSubordinateOf(e!.id, mgr!)) fail(400, "VALIDATION", "Không thể chọn nhân sự thuộc tuyến dưới làm quản lý trực tiếp.");
+  }
   assertManagerLimits(a, next.deptId, next.managerId, next.osaTier);
 
   const u = userOfEmp(e!.id);

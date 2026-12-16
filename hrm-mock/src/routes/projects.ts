@@ -2,7 +2,7 @@
 import { db, type Project } from "../db.ts";
 import { audit, need, route, type Ctx } from "../http.ts";
 import {
-  canAdminProject, canSeeDept, canSeeEmployee, canSeeProject, deptById, empById, isPm, pathOf, permissionsOf, projectClosed,
+  canAdminProject, canSeeDept, canSeeEmployee, canSeeProject, deptById, empById, isPm, pathOf, permissionsOf, projectClosed, resolveScopedDept,
 } from "../rules.ts";
 import { fail, isDate, isoVN, vnToday } from "../util.ts";
 
@@ -34,7 +34,7 @@ const getProject = (c: Ctx) => {
 // API-12 — Danh sách dự án (05A)
 route("GET", "/projects", "full", (c) => {
   const q = c.query;
-  const d = q.get("deptId") ? deptById(q.get("deptId")!) : undefined;
+  const d = resolveScopedDept(c.actor, q.get("deptId"));
   const status = (q.get("status") || "ALL").toUpperCase();
   let items = db.projects.filter((p) => canSeeProject(c.actor, p) && (!d || under(deptById(p.deptId)!.path, d.path)))
     .map((p) => projectView(c, p))
