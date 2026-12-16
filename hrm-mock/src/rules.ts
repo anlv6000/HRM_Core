@@ -64,7 +64,7 @@ export function canSeeProject(a: Actor, p: Project): boolean {
   if (a.role === "DEV" || a.role === "HR_ADMIN") return true;
   const d = deptById(p.deptId)!;
   if (a.role === "MANAGER" && under(d.path, a.user.scopeDeptPath!)) return true;
-  return isMember(p, a.emp.id) || p.deptId === a.emp.deptId;
+  return isPm(a, p) || isMember(p, a.emp.id);
 }
 /** Quản trị dự án (đổi PM, đổi trạng thái, tạo dự án): DEV, HR, MANAGER trong nhánh. */
 export function canAdminProject(a: Actor, p: Project): boolean {
